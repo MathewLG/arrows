@@ -4,6 +4,7 @@ import { buildLevel } from './game/progression';
 import { isCleared, newSession, remaining, replay, type Session } from './game/session';
 import { browserStorage, loadSave, writeSave, type Save } from './game/storage';
 import { BoardView } from './ui/board-view';
+import { Sound } from './ui/sound';
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -13,6 +14,7 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
 
 const ui = {
   context: $('context'),
+  lead: $('lead'),
   mode: $<HTMLButtonElement>('mode'),
   status: $('status'),
   tools: $('tools'),
@@ -25,6 +27,7 @@ const ui = {
   next: $<HTMLButtonElement>('next'),
   settings: $<HTMLDialogElement>('settings'),
   optBumps: $<HTMLInputElement>('opt-bumps'),
+  optSound: $<HTMLInputElement>('opt-sound'),
   saveError: $('save-error'),
   canvas: $<HTMLCanvasElement>('board'),
 };
@@ -107,6 +110,8 @@ function describeBoard(session: Session): string {
 
 function onChange(session: Session): void {
   ui.context.textContent = describeBoard(session);
+  // The one rule of the game, shown on the first two levels until the first arrow leaves.
+  ui.lead.hidden = !(current.mode === 'levels' && current.number <= 2 && session.moves.length === 0);
   ui.undo.disabled = session.moves.length === 0;
   ui.hint.disabled = remaining(session) === 0;
   const board = { key: boardKey(current), moves: session.moves };
@@ -150,7 +155,10 @@ function onCleared(session: Session): void {
 
 const PLACEHOLDER: Level = { width: 1, height: 1, arrows: [] };
 
-const view = new BoardView({ canvas: ui.canvas, announce: $('announce') }, replay(PLACEHOLDER, []), {
+const sound = new Sound();
+sound.enabled = save.settings.sound;
+
+const view = new BoardView({ canvas: ui.canvas, announce: $('announce'), sound }, replay(PLACEHOLDER, []), {
   onChange: (s) => live && onChange(s),
   onCleared,
 });
@@ -170,7 +178,13 @@ ui.mode.addEventListener('click', () => {
 
 $('open-settings').addEventListener('click', () => {
   ui.optBumps.checked = save.settings.showBumps;
+  ui.optSound.checked = save.settings.sound;
   ui.settings.showModal();
+});
+
+ui.optSound.addEventListener('change', () => {
+  sound.enabled = ui.optSound.checked;
+  persist({ ...save, settings: { ...save.settings, sound: sound.enabled } });
 });
 
 ui.optBumps.addEventListener('change', () => {

@@ -1,9 +1,10 @@
 import { exitTrack } from '../core/board';
 import { DELTA, type Dir, type Point } from '../core/grid';
-import { head, type Level } from '../core/level';
+import { head, transpose, type Level } from '../core/level';
 import { hint, isCleared, newSession, remaining, tap, undo, type Session } from '../game/session';
 import { bounceTimeline, enterTimeline, exitTimeline, RIPPLE_MS, sample, type Timeline } from '../render/anim';
 import { drawFrame, type ArrowView, type Theme } from '../render/draw';
+import type { Sound } from './sound';
 import {
   computeLayout,
   firstRemaining,
@@ -29,6 +30,7 @@ interface Running {
 export interface BoardElements {
   readonly canvas: HTMLCanvasElement;
   readonly announce: HTMLElement;
+  readonly sound: Sound;
 }
 
 export interface BoardEvents {
@@ -42,6 +44,9 @@ export interface BoardEvents {
  */
 export class BoardView {
   private session: Session;
+  /** The level as generated; the session may hold it transposed to suit the screen. */
+  private base: Level;
+  private transposed = false;
   private tracks: Point[][] = [];
   private running = new Map<number, Running>();
   private layout: BoardLayout = computeLayout(1, 1, 1, 1);
@@ -65,6 +70,7 @@ export class BoardView {
     if (!ctx) throw new Error('canvas 2d is not available');
     this.ctx = ctx;
     this.session = session;
+    this.base = session.level;
     this.theme = readTheme();
     this.bindInput();
     new ResizeObserver(() => this.resize()).observe(el.canvas);
@@ -81,9 +87,9 @@ export class BoardView {
 
   /** Shows a session, fresh or restored from a save. */
   load(session: Session): void {
-    this.session = session;
-    const level = session.level;
-    this.tracks = level.arrows.map((a) => exitTrack(level, a));
+    this.base = session.level;
+    this.transposed = false;
+    this.show(session);
     this.running.clear();
     this.ripple = null;
     this.focus = null;
@@ -92,12 +98,18 @@ export class BoardView {
     this.events.onChange(this.session);
   }
 
+  private show(session: Session): void {
+    this.session = session;
+    const level = session.level;
+    this.tracks = level.arrows.map((a) => exitTrack(level, a));
+  }
+
   setLevel(level: Level): void {
     this.load(newSession(level));
   }
 
   restart(): void {
-    this.setLevel(this.session.level);
+    this.setLevel(this.base);
     this.say('Tablero reiniciado.');
   }
 
@@ -142,6 +154,15 @@ export class BoardView {
       canvas.height = h;
     }
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Lay a tall board on its side when the screen is wide (and back), so cells stay big.
+    // Only the picture turns: the session keeps its moves and arrow indices.
+    const wide = rect.width > rect.height * 1.15;
+    const wantTransposed = wide ? this.base.height > this.base.width : this.base.width > this.base.height;
+    if (wantTransposed !== this.transposed) {
+      this.transposed = wantTransposed;
+      this.running.clear();
+      this.show({ ...this.session, level: wantTransposed ? transpose(this.base) : this.base });
+    }
     const { width, height } = this.session.level;
     this.layout = computeLayout(rect.width, rect.height, width, height);
     this.requestFrame();
@@ -219,6 +240,7 @@ export class BoardView {
       this.running.set(index, {
         timeline: reduced ? { kind: 'fade', start: now, duration: 180 } : exitTimeline(now, result.slide.steps),
       });
+      this.el.sound.exit(result.slide.steps);
       const leaving = head(this.session.level.arrows[index]!);
       this.lastExit = leaving;
       if (this.focus === index) this.focus = nearestRemaining(this.session.level, this.session.removed, leaving);
@@ -229,11 +251,14 @@ export class BoardView {
       const { blocker, steps } = result.slide;
       const self = blocker === index;
       if (reduced) {
+        this.el.sound.bump();
         this.running.set(index, { timeline: { kind: 'flash', start: now, duration: 520 } });
         if (!self) this.running.set(blocker, { timeline: { kind: 'flash', start: now, duration: 520 } });
       } else {
         const tl = bounceTimeline(now, steps);
         this.running.set(index, { timeline: tl });
+        // The knock plays at the moment of contact, not at the tap.
+        if (tl.kind === 'bounce') window.setTimeout(() => this.el.sound.bump(), tl.forward);
         const blockerBusy = this.running.get(blocker)?.timeline.kind === 'bounce';
         if (!self && tl.kind === 'bounce' && !blockerBusy) {
           // The blocker shivers at the moment of contact, along the direction it was hit.
@@ -291,6 +316,7 @@ export class BoardView {
     if (this.clearedPending && this.running.size === 0) {
       this.clearedPending = false;
       if (!this.reducedMotion.matches) this.ripple = { origin: this.lastExit, start: now };
+      this.el.sound.win();
       this.events.onCleared(this.session);
     }
     const rippleElapsed = this.ripple ? now - this.ripple.start : 0;

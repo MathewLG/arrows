@@ -25,6 +25,7 @@
           <button type="button" id="open-settings" class="link" aria-haspopup="dialog">Ajustes</button>
         </nav>
         <p class="context" id="context"></p>
+        <p class="lead" id="lead" hidden>Toca una flecha: sale por donde apunta si nada se cruza en su camino.</p>
       </header>
 
       <div class="stage">
@@ -61,6 +62,11 @@
           <span>Contar los choques</span>
         </label>
         <p class="note">Chocar no penaliza. Con esto activado solo se cuentan y se muestran.</p>
+        <label class="check">
+          <input type="checkbox" id="opt-sound" />
+          <span>Sonido</span>
+        </label>
+        <p class="note">Un roce de pluma al salir una flecha y un golpe suave al chocar.</p>
         <p class="note note--warn" id="save-error" hidden>
           Este navegador no deja guardar datos, así que el progreso se perderá al cerrar la página.
         </p>
