@@ -24,6 +24,8 @@ export interface SavedBoard {
 export interface Settings {
   /** Count bounces and show them. Off by default: bumping is not a failure. */
   readonly showBumps: boolean;
+  /** Off by default: a quiet game should not make noise until asked to. */
+  readonly sound: boolean;
 }
 
 export const DEFAULT_SAVE: Save = {
@@ -32,7 +34,7 @@ export const DEFAULT_SAVE: Save = {
   mode: 'levels',
   boards: { levels: null, daily: null },
   streak: NO_STREAK,
-  settings: { showBumps: false },
+  settings: { showBumps: false, sound: false },
 };
 
 export const SAVE_KEY = 'flechas:save';
@@ -63,7 +65,8 @@ export function loadSave(store: Reader | null): Save {
     },
     streak: readStreak(raw.streak),
     settings: {
-      showBumps: isRecord(raw.settings) && typeof raw.settings.showBumps === 'boolean' ? raw.settings.showBumps : false,
+      showBumps: readFlag(raw.settings, 'showBumps'),
+      sound: readFlag(raw.settings, 'sound'),
     },
   };
 }
@@ -86,6 +89,10 @@ export function browserStorage(): Storage | null {
   } catch {
     return null;
   }
+}
+
+function readFlag(settings: unknown, name: string): boolean {
+  return isRecord(settings) && typeof settings[name] === 'boolean' ? (settings[name] as boolean) : false;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
