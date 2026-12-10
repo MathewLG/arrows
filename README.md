@@ -4,8 +4,6 @@ Un puzzle tranquilo para el móvil. El tablero está lleno de flechas; cada una 
 
 Funciona sin conexión (es una PWA instalable en Android e iOS), no tiene anuncios ni cuentas, y guarda el progreso en el propio navegador.
 
-> El icono es provisional.
-
 ## Cómo ejecutarlo
 
 Requiere Node 22 (la versión que usa la integración continua).
