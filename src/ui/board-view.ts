@@ -74,10 +74,15 @@ export class BoardView {
     this.theme = readTheme();
     this.bindInput();
     new ResizeObserver(() => this.resize()).observe(el.canvas);
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      this.theme = readTheme();
-      this.requestFrame();
-    });
+    // The canvas cannot inherit CSS colours, so it copies them. Copy again whenever they
+    // may have changed or may not have been there yet: iOS Safari can run this script
+    // before the stylesheet applies, and does not always report a scheme change made
+    // while the page was in the background.
+    const refresh = () => this.refreshTheme();
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refresh);
+    window.addEventListener('load', refresh);
+    window.addEventListener('pageshow', refresh);
+    document.addEventListener('visibilitychange', refresh);
     this.load(session);
   }
 
@@ -142,7 +147,15 @@ export class BoardView {
     this.requestFrame();
   }
 
+  private refreshTheme(): void {
+    const next = readTheme();
+    if (next.ink === this.theme.ink && next.accent === this.theme.accent && next.dot === this.theme.dot) return;
+    this.theme = next;
+    this.requestFrame();
+  }
+
   private resize(): void {
+    this.refreshTheme();
     const { canvas } = this.el;
     const rect = canvas.getBoundingClientRect();
     // Above 2x the extra pixels cost fill rate on phones without a visible gain for strokes.
@@ -342,10 +355,31 @@ export class BoardView {
   }
 }
 
+/** Same values as style.css, used whenever a custom property cannot be read as a colour. */
+const FALLBACK: Readonly<Record<'light' | 'dark', Theme>> = {
+  light: { ink: '#2e2a25', accent: '#3468a0', dot: '#cfc5b3' },
+  dark: { ink: '#e7e1d5', accent: '#5b8fcb', dot: '#3c4246' },
+};
+
+let probe: CanvasRenderingContext2D | null = null;
+
+/** True if a canvas accepts the string as a colour; an invalid one would leave it black. */
+function isColour(value: string): boolean {
+  probe ??= document.createElement('canvas').getContext('2d');
+  if (!probe || !value) return false;
+  probe.fillStyle = '#010203';
+  probe.fillStyle = value;
+  return probe.fillStyle !== '#010203' || value.toLowerCase() === '#010203';
+}
+
 function readTheme(): Theme {
   const css = getComputedStyle(document.documentElement);
-  const get = (name: string) => css.getPropertyValue(name).trim();
-  return { ink: get('--ink'), accent: get('--accent'), dot: get('--dot') };
+  const fallback = FALLBACK[window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'];
+  const get = (name: '--ink' | '--accent' | '--dot', key: keyof Theme) => {
+    const value = css.getPropertyValue(name).trim();
+    return isColour(value) ? value : fallback[key];
+  };
+  return { ink: get('--ink', 'ink'), accent: get('--accent', 'accent'), dot: get('--dot', 'dot') };
 }
 
 function countWords(n: number): string {
