@@ -70,24 +70,25 @@ function check(name, ok, detail = '') {
     await ctx.setOffline(true);
     await page.reload();
     await page.waitForTimeout(300);
-    const context = await page.textContent('#context');
-    check('loads with no network', /^Nivel \d+ · \d+ flechas/.test(context ?? ''), context);
+    const where = async () => `${await page.textContent('#where')} · ${await page.textContent('#count')}`;
+    const context = await where();
+    check('loads with no network', /^Nivel \d+ · \d+ flechas/.test(context), context);
 
-    const before = await page.textContent('#context');
+    const before = await where();
     await page.click('#hint');
     await page.focus('#board');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(900);
-    const after = await page.textContent('#context');
+    const after = await where();
     check('plays a move offline', before !== after, `${before} -> ${after}`);
 
     await page.click('#mode');
     await page.waitForTimeout(300);
-    const daily = await page.textContent('#context');
-    check('daily challenge builds offline', /^Reto del /.test(daily ?? ''), daily);
+    const daily = await where();
+    check('daily challenge builds offline', /^Reto del /.test(daily), daily);
 
     await page.goto(`${base}?seed=5`);
-    check('any URL under the app opens offline', !!(await page.textContent('#context')));
+    check('any URL under the app opens offline', !!(await page.textContent('#where')));
 
     // New deploy: a changed worker must replace the cache, not add to it.
     await ctx.setOffline(false);

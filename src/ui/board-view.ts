@@ -358,7 +358,7 @@ export class BoardView {
 /** Same values as style.css, used whenever a custom property cannot be read as a colour. */
 const FALLBACK: Readonly<Record<'light' | 'dark', Theme>> = {
   light: { ink: '#2e2a25', accent: '#3468a0', dot: '#cfc5b3' },
-  dark: { ink: '#e7e1d5', accent: '#5b8fcb', dot: '#3c4246' },
+  dark: { ink: '#e7e1d5', accent: '#5b8fcb', dot: '#4b5357' },
 };
 
 let probe: CanvasRenderingContext2D | null = null;

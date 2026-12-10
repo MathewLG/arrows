@@ -13,7 +13,8 @@ function $<T extends HTMLElement = HTMLElement>(id: string): T {
 }
 
 const ui = {
-  context: $('context'),
+  where: $('where'),
+  count: $('count'),
   lead: $('lead'),
   mode: $<HTMLButtonElement>('mode'),
   status: $('status'),
@@ -78,7 +79,8 @@ function open(c: Current): void {
   current = c;
   ui.done.hidden = true;
   ui.tools.hidden = false;
-  ui.mode.textContent = c.mode === 'levels' ? 'Reto diario' : 'Niveles';
+  ui.mode.dataset['mode'] = c.mode;
+  ui.mode.setAttribute('aria-label', c.mode === 'levels' ? 'Reto diario' : 'Volver a los niveles');
   let level: Level;
   try {
     level = levelFor(c);
@@ -101,15 +103,16 @@ function open(c: Current): void {
   view.load(isCleared(restored) ? newSession(level) : restored);
 }
 
-function describeBoard(session: Session): string {
-  const where = current.mode === 'levels' ? `Nivel ${current.number}` : `Reto del ${shortDate.format(fromKey(current.key))}`;
-  const parts = [where, plural(remaining(session), 'flecha', 'flechas')];
+function describeBoard(session: Session): void {
+  ui.where.textContent =
+    current.mode === 'levels' ? `Nivel ${current.number}` : `Reto del ${shortDate.format(fromKey(current.key))}`;
+  const parts = [plural(remaining(session), 'flecha', 'flechas')];
   if (save.settings.showBumps) parts.push(plural(session.bumps, 'choque', 'choques'));
-  return parts.join(' · ');
+  ui.count.textContent = parts.join(' · ');
 }
 
 function onChange(session: Session): void {
-  ui.context.textContent = describeBoard(session);
+  describeBoard(session);
   // The one rule of the game, shown on the first two levels until the first arrow leaves.
   ui.lead.hidden = !(current.mode === 'levels' && current.number <= 2 && session.moves.length === 0);
   ui.undo.disabled = session.moves.length === 0;
@@ -189,7 +192,7 @@ ui.optSound.addEventListener('change', () => {
 
 ui.optBumps.addEventListener('change', () => {
   persist({ ...save, settings: { ...save.settings, showBumps: ui.optBumps.checked } });
-  ui.context.textContent = describeBoard(view.current);
+  describeBoard(view.current);
 });
 
 open(current);
