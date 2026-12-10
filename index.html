@@ -13,7 +13,11 @@
     <main class="app">
       <header class="bar">
         <h1 class="title">Flechas</h1>
-        <p class="count" id="count" aria-live="off"></p>
+        <nav class="links" aria-label="Juego">
+          <button type="button" id="mode" class="link"></button>
+          <button type="button" id="open-settings" class="link" aria-haspopup="dialog">Ajustes</button>
+        </nav>
+        <p class="context" id="context"></p>
       </header>
 
       <div class="stage">
@@ -24,20 +28,39 @@
           aria-roledescription="tablero"
           aria-label="Tablero de flechas. Toca una flecha para soltarla. Con teclado: flechas para elegir, Enter para soltar."
         ></canvas>
+        <p class="status" id="status" hidden></p>
       </div>
 
       <footer class="tools" id="tools">
+        <button type="button" id="undo" class="tool">Deshacer</button>
         <button type="button" id="restart" class="tool">Reiniciar</button>
+        <button type="button" id="hint" class="tool">Pista</button>
       </footer>
 
       <section class="done" id="done" hidden aria-labelledby="done-title">
-        <h2 id="done-title">Tablero vacío</h2>
+        <h2 id="done-title"></h2>
         <p id="done-summary"></p>
-        <button type="button" id="next" class="tool tool--primary">Otro tablero</button>
+        <button type="button" id="next" class="tool tool--primary"></button>
       </section>
 
       <div class="sr-only" id="announce" aria-live="polite"></div>
     </main>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form method="dialog">
+        <h2 id="settings-title">Ajustes</h2>
+        <label class="check">
+          <input type="checkbox" id="opt-bumps" />
+          <span>Contar los choques</span>
+        </label>
+        <p class="note">Chocar no penaliza. Con esto activado solo se cuentan y se muestran.</p>
+        <p class="note note--warn" id="save-error" hidden>
+          Este navegador no deja guardar datos, así que el progreso se perderá al cerrar la página.
+        </p>
+        <button type="submit" class="tool">Cerrar</button>
+      </form>
+    </dialog>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

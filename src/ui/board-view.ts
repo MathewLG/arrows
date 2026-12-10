@@ -1,8 +1,8 @@
 import { exitTrack } from '../core/board';
 import { DELTA, type Dir, type Point } from '../core/grid';
 import { head, type Level } from '../core/level';
-import { isCleared, newSession, remaining, tap, type Session } from '../game/session';
-import { bounceTimeline, exitTimeline, sample, type Timeline } from '../render/anim';
+import { hint, isCleared, newSession, remaining, tap, undo, type Session } from '../game/session';
+import { bounceTimeline, enterTimeline, exitTimeline, RIPPLE_MS, sample, type Timeline } from '../render/anim';
 import { drawFrame, type ArrowView, type Theme } from '../render/draw';
 import {
   computeLayout,
@@ -19,6 +19,7 @@ const KEY_DIR: Readonly<Record<string, Dir>> = { ArrowUp: 'U', ArrowRight: 'R', 
 
 /** A tap is a press that ends close to where it started. Anything longer is a stray drag. */
 const TAP_SLOP_PX = 12;
+const HINT_MS = 1600;
 
 interface Running {
   readonly timeline: Timeline;
@@ -37,7 +38,7 @@ export interface BoardEvents {
 
 /**
  * Owns the canvas: draws the session, turns taps and keys into moves, and runs the
- * slide and bounce animations. The game rules live in game/session.ts; this only shows them.
+ * animations. The game rules live in game/session.ts; this only shows them.
  */
 export class BoardView {
   private session: Session;
@@ -49,42 +50,84 @@ export class BoardView {
   private showFocus = false;
   private frameRequested = false;
   private clearedPending = false;
+  private ripple: { origin: Point; start: number } | null = null;
+  private lastExit: Point = { x: 0, y: 0 };
   private press: { id: number; x: number; y: number } | null = null;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(
     private readonly el: BoardElements,
-    level: Level,
+    session: Session,
     private readonly events: BoardEvents,
   ) {
     const ctx = el.canvas.getContext('2d');
     if (!ctx) throw new Error('canvas 2d is not available');
     this.ctx = ctx;
-    this.session = newSession(level);
+    this.session = session;
     this.theme = readTheme();
-    this.setLevel(level);
     this.bindInput();
     new ResizeObserver(() => this.resize()).observe(el.canvas);
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
       this.theme = readTheme();
       this.requestFrame();
     });
-    this.resize();
+    this.load(session);
   }
 
-  setLevel(level: Level): void {
-    this.session = newSession(level);
+  get current(): Session {
+    return this.session;
+  }
+
+  /** Shows a session, fresh or restored from a save. */
+  load(session: Session): void {
+    this.session = session;
+    const level = session.level;
     this.tracks = level.arrows.map((a) => exitTrack(level, a));
     this.running.clear();
+    this.ripple = null;
     this.focus = null;
     this.clearedPending = false;
     this.resize();
     this.events.onChange(this.session);
   }
 
+  setLevel(level: Level): void {
+    this.load(newSession(level));
+  }
+
   restart(): void {
     this.setLevel(this.session.level);
+    this.say('Tablero reiniciado.');
+  }
+
+  undo(): void {
+    const r = undo(this.session);
+    if (!r) return;
+    this.session = r.session;
+    const now = performance.now();
+    const distance = this.tracks[r.arrow]!.length - this.session.level.arrows[r.arrow]!.cells.length;
+    this.running.set(r.arrow, {
+      timeline: this.reducedMotion.matches ? { kind: 'appear', start: now, duration: 180 } : enterTimeline(now, distance),
+    });
+    this.clearedPending = false;
+    this.ripple = null;
+    this.focus = r.arrow;
+    this.say(`Deshecho. ${countWords(remaining(this.session))}.`);
+    this.events.onChange(this.session);
+    this.requestFrame();
+  }
+
+  /** Highlights an arrow that can leave now and gives it keyboard focus. */
+  hint(): void {
+    const r = hint(this.session);
+    if (!r) return;
+    this.session = r.session;
+    this.running.set(r.arrow, { timeline: { kind: 'flash', start: performance.now(), duration: HINT_MS } });
+    this.focus = r.arrow;
+    this.say(`Pista: ${describe(this.session.level, r.arrow)} Puede salir.`);
+    this.events.onChange(this.session);
+    this.requestFrame();
   }
 
   private resize(): void {
@@ -153,6 +196,7 @@ export class BoardView {
   private moveFocus(dir: Dir): void {
     const { level, removed } = this.session;
     this.showFocus = true;
+    if (this.focus !== null && removed.has(this.focus)) this.focus = null;
     const next =
       this.focus === null ? firstRemaining(level, removed) : neighborInDirection(level, removed, this.focus, dir) ?? this.focus;
     this.focus = next;
@@ -161,9 +205,10 @@ export class BoardView {
   }
 
   private activate(index: number): void {
-    // Let a bounce finish before the same arrow can be tapped again; a re-tap mid-bounce
-    // would make it jump.
-    if (this.running.has(index)) return;
+    // Let a bounce finish before the same arrow can go again; a re-tap mid-bounce would
+    // make it jump. Highlights (hint, flash, shiver) give way to the tap.
+    const run = this.running.get(index);
+    if (run && (run.timeline.kind === 'bounce' || run.timeline.kind === 'enter')) return;
     const result = tap(this.session, index);
     if (result.kind === 'ignored') return;
     const now = performance.now();
@@ -174,11 +219,11 @@ export class BoardView {
       this.running.set(index, {
         timeline: reduced ? { kind: 'fade', start: now, duration: 180 } : exitTimeline(now, result.slide.steps),
       });
+      const leaving = head(this.session.level.arrows[index]!);
+      this.lastExit = leaving;
+      if (this.focus === index) this.focus = nearestRemaining(this.session.level, this.session.removed, leaving);
       const left = remaining(this.session);
-      if (this.focus === index) {
-        this.focus = nearestRemaining(this.session.level, this.session.removed, head(this.session.level.arrows[index]!));
-      }
-      this.say(left === 0 ? 'Salió. Tablero vacío.' : `Salió. ${left === 1 ? 'Queda 1 flecha' : `Quedan ${left} flechas`}.`);
+      this.say(left === 0 ? 'Salió. Tablero vacío.' : `Salió. ${countWords(left)}.`);
       if (isCleared(this.session)) this.clearedPending = true;
     } else {
       const { blocker, steps } = result.slide;
@@ -189,7 +234,8 @@ export class BoardView {
       } else {
         const tl = bounceTimeline(now, steps);
         this.running.set(index, { timeline: tl });
-        if (!self && tl.kind === 'bounce' && !this.running.has(blocker)) {
+        const blockerBusy = this.running.get(blocker)?.timeline.kind === 'bounce';
+        if (!self && tl.kind === 'bounce' && !blockerBusy) {
           // The blocker shivers at the moment of contact, along the direction it was hit.
           this.running.set(blocker, {
             timeline: { kind: 'shiver', start: now + tl.forward, duration: 320 },
@@ -242,6 +288,14 @@ export class BoardView {
       for (let x = 0; x < level.width; x++) if (!occupied.has(y * level.width + x)) emptyCells.push({ x, y });
     }
 
+    if (this.clearedPending && this.running.size === 0) {
+      this.clearedPending = false;
+      if (!this.reducedMotion.matches) this.ripple = { origin: this.lastExit, start: now };
+      this.events.onCleared(this.session);
+    }
+    const rippleElapsed = this.ripple ? now - this.ripple.start : 0;
+    if (this.ripple && rippleElapsed >= RIPPLE_MS) this.ripple = null;
+
     const { canvas } = this.el;
     this.ctx.save();
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -255,13 +309,10 @@ export class BoardView {
       focus: this.showFocus ? this.focus : null,
       layout: this.layout,
       theme: this.theme,
+      ...(this.ripple ? { ripple: { origin: this.ripple.origin, elapsed: rippleElapsed } } : {}),
     });
 
-    if (this.running.size > 0) this.requestFrame();
-    else if (this.clearedPending) {
-      this.clearedPending = false;
-      this.events.onCleared(this.session);
-    }
+    if (this.running.size > 0 || this.ripple) this.requestFrame();
   }
 }
 
@@ -269,6 +320,10 @@ function readTheme(): Theme {
   const css = getComputedStyle(document.documentElement);
   const get = (name: string) => css.getPropertyValue(name).trim();
   return { ink: get('--ink'), accent: get('--accent'), dot: get('--dot') };
+}
+
+function countWords(n: number): string {
+  return n === 1 ? 'Queda 1 flecha' : `Quedan ${n} flechas`;
 }
 
 function describe(level: Level, index: number): string {
