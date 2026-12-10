@@ -85,6 +85,16 @@ body {
   font-variant-numeric: oldstyle-nums;
 }
 
+.lead {
+  grid-column: 1 / -1;
+  margin: 0.5rem 0 0;
+  font-size: 1.0625rem;
+}
+
+.lead[hidden] {
+  display: none;
+}
+
 .links {
   display: flex;
   flex-shrink: 0;
@@ -225,6 +235,20 @@ body {
   display: none;
 }
 
+/* The result card rises a few pixels into place: it marks the moment without a show. */
+@media (prefers-reduced-motion: no-preference) {
+  .done:not([hidden]) {
+    animation: card-in 240ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
 .done h2 {
   margin: 0 0 0.25rem;
   font-size: 1.5rem;
@@ -296,4 +320,54 @@ dialog h2 {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/*
+ * Phone on its side: height is the scarce dimension, so the board takes the full height
+ * and the header and tools move into a side column. Without this, cells drop to ~29px.
+ */
+@media (orientation: landscape) and (max-height: 540px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    grid-template-rows: auto 1fr;
+    column-gap: 1rem;
+    max-width: none;
+  }
+
+  .bar {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: 1fr;
+    row-gap: 0.25rem;
+  }
+
+  .links {
+    margin-left: -0.625rem;
+  }
+
+  .stage {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .tools {
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-columns: 1fr;
+    align-content: end;
+  }
+
+  .done {
+    left: auto;
+    right: max(1rem, env(safe-area-inset-right));
+    transform: none;
+    width: 15rem;
+  }
+
+  @keyframes card-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
 }

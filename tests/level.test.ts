@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { arrowFrom, head, toAscii, validateLevel, type Level } from '../src/core/level';
+import { arrowFrom, head, toAscii, transpose, validateLevel, type Level } from '../src/core/level';
+import { dependencyGraph, solve } from '../src/core/solver';
+import { analyzeDifficulty } from '../src/core/difficulty';
+import { DEFAULT_PARAMS, generateLevel } from '../src/core/generator';
 import * as F from './fixtures';
 
 describe('arrowFrom', () => {
@@ -74,5 +77,25 @@ describe('toAscii', () => {
 
   test('hides removed arrows', () => {
     expect(toAscii(F.chainOfTwo, new Set([1]))).toBe('a>..\n....');
+  });
+});
+
+describe('transpose', () => {
+  test('swaps axes and directions, and is its own inverse', () => {
+    const t = transpose(F.elbow);
+    expect(t.width).toBe(F.elbow.height);
+    expect(t.arrows[0]).toEqual({ cells: [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 1 }], dir: 'R' });
+    expect(transpose(t)).toEqual(F.elbow);
+  });
+
+  test('keeps the puzzle: same blockers, same solution, same difficulty', () => {
+    for (const level of [F.workshop, F.blockedAfterTurns, F.selfCrossFree, generateLevel(11, DEFAULT_PARAMS).level]) {
+      const t = transpose(level);
+      expect(validateLevel(t)).toEqual([]);
+      expect(dependencyGraph(t)).toEqual(dependencyGraph(level));
+      expect(solve(t)).toEqual(solve(level));
+      expect(analyzeDifficulty(t)).toEqual(analyzeDifficulty(level));
+    }
+    expect(solve(transpose(F.selfCrossBlocked)).solvable).toBe(false);
   });
 });

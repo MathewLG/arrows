@@ -105,3 +105,18 @@ export function toAscii(level: Level, removed: ReadonlySet<number> = new Set()):
   });
   return rows.map((r) => r.join('')).join('\n');
 }
+
+const TRANSPOSED_DIR: Readonly<Record<Dir, Dir>> = { U: 'L', L: 'U', D: 'R', R: 'D' };
+
+/**
+ * The same puzzle mirrored across the main diagonal (x and y swapped). Every rule is
+ * symmetric under this, so blockers, solutions and difficulty are identical and arrow
+ * indices keep their meaning. Used to lay a tall board on its side in landscape.
+ */
+export function transpose(level: Level): Level {
+  return {
+    width: level.height,
+    height: level.width,
+    arrows: level.arrows.map((a) => ({ cells: a.cells.map((c) => ({ x: c.y, y: c.x })), dir: TRANSPOSED_DIR[a.dir] })),
+  };
+}

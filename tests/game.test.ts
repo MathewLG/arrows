@@ -171,7 +171,7 @@ describe('storage', () => {
       mode: 'daily',
       boards: { levels: { key: '12', moves: [3, 1] }, daily: null },
       streak: { last: '2026-12-09', current: 3, best: 5 },
-      settings: { showBumps: true },
+      settings: { showBumps: true, sound: true },
     };
     expect(writeSave(store, save)).toBe(true);
     expect(loadSave(store)).toEqual(save);
