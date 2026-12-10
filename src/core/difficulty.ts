@@ -26,7 +26,9 @@ export interface Difficulty {
  * A hidden trap weighs twice a far one.
  */
 export const WEIGHTS = {
-  size: 4, // per doubling of the number of arrows
+  // sqrt rather than log: IEEE 754 requires sqrt to be exact on every engine, log does
+  // not, and a one-ulp difference could flip which candidate the daily challenge picks.
+  size: 3.5, // times the square root of the number of arrows
   depth: 1.5, // per arrow in the longest waiting chain
   scarcity: 20, // scarcity runs 0..1
   trapFar: 1.5,
@@ -87,7 +89,7 @@ export function analyzeDifficulty(level: Level, graph: DependencyGraph = depende
   const trapsHidden = worst.filter((k) => k === 'hidden').length;
 
   const score =
-    WEIGHTS.size * Math.log2(Math.max(1, n)) +
+    WEIGHTS.size * Math.sqrt(n) +
     WEIGHTS.depth * depth +
     WEIGHTS.scarcity * scarcity +
     WEIGHTS.trapFar * trapsFar +

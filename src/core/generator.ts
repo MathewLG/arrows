@@ -76,7 +76,15 @@ export function generateLevel(seed: number, params: GenParams = DEFAULT_PARAMS):
     return ray;
   };
   const isFree = (p: Point) => inBounds(p, width, height) && owner[key(p)] === NONE;
-  const pull = (p: Point) => (1 + 8 * params.depthBias) ** rayHeight[key(p)]!;
+  // Powers by repeated multiplication: Math.pow / ** may round differently across JS
+  // engines, and the daily challenge must come out identical on every phone.
+  const pullBase = 1 + 8 * params.depthBias;
+  const pullPow: number[] = [1];
+  const pull = (p: Point) => {
+    const h = rayHeight[key(p)]!;
+    while (pullPow.length <= h) pullPow.push(pullPow[pullPow.length - 1]! * pullBase);
+    return pullPow[h]!;
+  };
 
   const commit = (cells: Point[], dir: Dir) => {
     const index = placed.length;

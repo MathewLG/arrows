@@ -83,7 +83,7 @@ describe('weight calibration', () => {
     for (let seed = 0; seed < 300; seed++) {
       const [width, height] = sizes[seed % sizes.length]!;
       const d = analyzeDifficulty(generateLevel(seed, { ...DEFAULT_PARAMS, width, height, depthBias: (seed % 5) / 4 }).level);
-      terms.size.push(WEIGHTS.size * Math.log2(d.arrows));
+      terms.size.push(WEIGHTS.size * Math.sqrt(d.arrows));
       terms.depth.push(WEIGHTS.depth * d.depth);
       terms.scarcity.push(WEIGHTS.scarcity * d.scarcity);
       terms.traps.push(WEIGHTS.trapFar * d.trapsFar + WEIGHTS.trapHidden * d.trapsHidden);
