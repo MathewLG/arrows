@@ -1,6 +1,6 @@
 {
-  "name": "Flechas",
-  "short_name": "Flechas",
+  "name": "Arrows",
+  "short_name": "Arrows",
   "description": "Puzzle tranquilo de flechas: suelta cada una por su camino hasta vaciar el tablero. Funciona sin conexión.",
   "lang": "es",
   "start_url": "./",

@@ -1,10 +1,8 @@
-# Flechas
+# Arrows
 
 Un puzzle tranquilo para el móvil. El tablero está lleno de flechas; cada una es un camino de una o más celdas con giros de 90°, y la punta marca hacia dónde sale. Tocas una flecha y todo su cuerpo se desliza por su propio camino hasta salir por el borde. Si algo se cruza, avanza hasta el obstáculo, rebota y vuelve a su sitio, sin castigo. Ganas cuando el tablero queda vacío.
 
 Funciona sin conexión (es una PWA instalable en Android e iOS), no tiene anuncios ni cuentas, y guarda el progreso en el propio navegador.
-
-> El nombre y el icono son provisionales.
 
 ## Cómo ejecutarlo
 

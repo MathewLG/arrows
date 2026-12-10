@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Provisional icon: the game's own motif, an ink arrow with a tail dot.
-       Everything sits inside the central 80% circle, so it survives maskable cropping. -->
-  <rect width="512" height="512" fill="#f2ece1"/>
-  <g fill="none" stroke="#2e2a25" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M168 344 V186 H340"/>
-    <path d="M296 136 L352 186 L296 236"/>
+  <!-- One stroke with two turns, chalk on slate, the tail dot in the accent blue: the
+       arrows of the board drawn as a single pen mark. Everything sits inside the central
+       80% circle, so Android's maskable crop never cuts it. -->
+  <rect width="512" height="512" fill="#1d2123"/>
+  <g fill="none" stroke="#e7e1d5" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M148 356 H256 V156 H364 V346"/>
+    <path d="M318 300 L364 346 L410 300"/>
   </g>
-  <circle cx="168" cy="344" r="34" fill="#2e2a25"/>
+  <circle cx="148" cy="356" r="34" fill="#5b8fcb"/>
 </svg>
