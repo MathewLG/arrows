@@ -45,3 +45,11 @@ export function hashString(text: string): number {
   }
   return h >>> 0;
 }
+
+/** The n-th child seed of `seed`, well mixed so neighbouring n give unrelated streams. */
+export function deriveSeed(seed: number, n: number): number {
+  let h = (seed ^ Math.imul(n + 1, 0x9e3779b9)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
