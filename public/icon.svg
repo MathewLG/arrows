@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Provisional icon: the game's own motif, an ink arrow with a tail dot.
+       Everything sits inside the central 80% circle, so it survives maskable cropping. -->
+  <rect width="512" height="512" fill="#f2ece1"/>
+  <g fill="none" stroke="#2e2a25" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M168 344 V186 H340"/>
+    <path d="M296 136 L352 186 L296 236"/>
+  </g>
+  <circle cx="168" cy="344" r="34" fill="#2e2a25"/>
+</svg>
