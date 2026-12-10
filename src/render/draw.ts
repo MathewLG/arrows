@@ -1,7 +1,7 @@
 import type { Point } from '../core/grid';
 import type { Level } from '../core/level';
 import { headingAt, polylineAt, toPixel, type BoardLayout } from './geometry';
-import type { Sample } from './anim';
+import { rippleScale, type Sample } from './anim';
 
 export interface Theme {
   readonly ink: string;
@@ -24,6 +24,8 @@ export interface Frame {
   /** Cells that should show the empty-cell mark. */
   readonly emptyCells: readonly Point[];
   readonly focus: number | null;
+  /** Win ripple through the dots: origin cell and ms since it started. */
+  readonly ripple?: { readonly origin: Point; readonly elapsed: number };
   readonly layout: BoardLayout;
   readonly theme: Theme;
 }
@@ -47,10 +49,13 @@ export function drawFrame(ctx: CanvasRenderingContext2D, frame: Frame): void {
   ctx.lineJoin = 'round';
 
   ctx.fillStyle = theme.dot;
+  const reach = Math.hypot(frame.level.width, frame.level.height);
   for (const cell of frame.emptyCells) {
     const p = toPixel(layout, cell);
+    const r = frame.ripple;
+    const scale = r ? rippleScale(r.elapsed, Math.hypot(cell.x - r.origin.x, cell.y - r.origin.y), reach) : 1;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, Math.max(1, c * 0.045), 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, Math.max(1, c * 0.045) * scale, 0, Math.PI * 2);
     ctx.fill();
   }
 
