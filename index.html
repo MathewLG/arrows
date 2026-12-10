@@ -19,12 +19,17 @@
   <body>
     <main class="app">
       <header class="bar">
-        <h1 class="title">Flechas</h1>
-        <nav class="links" aria-label="Juego">
-          <button type="button" id="mode" class="link"></button>
-          <button type="button" id="open-settings" class="link" aria-haspopup="dialog">Ajustes</button>
-        </nav>
-        <p class="context" id="context"></p>
+        <button type="button" id="mode" class="icon-button" data-mode="levels" aria-label="Reto diario">
+          <svg class="icon-daily" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5" /><circle cx="12" cy="15" r="2.1" fill="currentColor" stroke="none" /></svg>
+          <svg class="icon-levels" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19h5v-5h5V9h5V5" /><circle cx="4" cy="19" r="2.1" fill="currentColor" stroke="none" /></svg>
+        </button>
+        <div class="heading">
+          <h1 class="title" id="where">Flechas</h1>
+          <p class="count" id="count"></p>
+        </div>
+        <button type="button" id="open-settings" class="icon-button" aria-label="Ajustes" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" /><circle cx="9" cy="7" r="2.3" class="knob" /><circle cx="15.5" cy="12" r="2.3" class="knob" /><circle cx="7" cy="17" r="2.3" class="knob" /></svg>
+        </button>
         <p class="lead" id="lead" hidden>Toca una flecha: sale por donde apunta si nada se cruza en su camino.</p>
       </header>
 
@@ -40,15 +45,15 @@
       </div>
 
       <footer class="tools" id="tools">
-        <button type="button" id="undo" class="tool">Deshacer</button>
-        <button type="button" id="restart" class="tool">Reiniciar</button>
-        <button type="button" id="hint" class="tool">Pista</button>
+        <button type="button" id="undo" class="tool"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 18v-4a5 5 0 0 0-5-5H5" /><path d="M9 5 5 9l4 4" /><circle cx="19" cy="18" r="2.1" fill="currentColor" stroke="none" /></svg><span>Deshacer</span></button>
+        <button type="button" id="hint" class="tool tool--key"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h13" /><path d="m14 8 4 4-4 4" /><circle cx="5" cy="12" r="2.1" fill="currentColor" stroke="none" /></svg><span>Pista</span></button>
+        <button type="button" id="restart" class="tool"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4a8 8 0 1 1-7.4 5" /><path d="M4 4.5v4.8h4.8" /><circle cx="12" cy="4" r="2.1" fill="currentColor" stroke="none" /></svg><span>Reiniciar</span></button>
       </footer>
 
       <section class="done" id="done" hidden aria-labelledby="done-title">
         <h2 id="done-title"></h2>
         <p id="done-summary"></p>
-        <button type="button" id="next" class="tool tool--primary"></button>
+        <button type="button" id="next" class="pill pill--primary"></button>
       </section>
 
       <div class="sr-only" id="announce" aria-live="polite"></div>
@@ -58,19 +63,19 @@
       <form method="dialog">
         <h2 id="settings-title">Ajustes</h2>
         <label class="check">
-          <input type="checkbox" id="opt-bumps" />
+          <input type="checkbox" id="opt-bumps" role="switch" />
           <span>Contar los choques</span>
         </label>
         <p class="note">Chocar no penaliza. Con esto activado solo se cuentan y se muestran.</p>
         <label class="check">
-          <input type="checkbox" id="opt-sound" />
+          <input type="checkbox" id="opt-sound" role="switch" />
           <span>Sonido</span>
         </label>
         <p class="note">Un roce de pluma al salir una flecha y un golpe suave al chocar.</p>
         <p class="note note--warn" id="save-error" hidden>
           Este navegador no deja guardar datos, así que el progreso se perderá al cerrar la página.
         </p>
-        <button type="submit" class="tool">Cerrar</button>
+        <button type="submit" class="pill">Cerrar</button>
       </form>
     </dialog>
 
