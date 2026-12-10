@@ -179,3 +179,14 @@ ui.optBumps.addEventListener('change', () => {
 });
 
 open(current);
+
+// Offline support. Only in production builds: in development the worker would cache
+// stale modules and hide changes.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err: unknown) => {
+      // The game still works online; it just will not be available offline.
+      console.warn('service worker registration failed', err);
+    });
+  });
+}
