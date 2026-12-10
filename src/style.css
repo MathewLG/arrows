@@ -1,10 +1,11 @@
 /*
- * Paper and ink.
+ * Paper and ink, rounded.
  * - paper / ink: warm paper with a brown-black ink, the whole board is drawn in it (12:1).
  * - muted: secondary text, 5.2:1 on paper.
- * - accent: one ink blue, used only for focus and highlights (4.9:1 on paper).
- * - dot: the empty-cell mark. Deliberately faint (1.5:1): it helps read gaps but nothing
- *   depends on it, the absence of ink says the same thing.
+ * - accent: one ink blue, used for the hint button, focus and highlights (4.9:1 on paper).
+ * - surface: paper with a little ink in it, the bed every control sits on.
+ * - dot: the empty-cell mark. Deliberately faint: it helps read gaps but nothing depends
+ *   on it, the absence of ink says the same thing.
  * Dark mode is slate and chalk with the same roles; every pair was checked with the WCAG
  * formula (ink 12.5:1, muted 6.1:1, accent 4.8:1).
  */
@@ -14,9 +15,12 @@
   --muted: #6a6156;
   --accent: #3468a0;
   --dot: #cfc5b3;
-  --line: #2e2a25;
-  /* System book faces: the paper feel without downloading a font, which matters offline. */
-  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --surface: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  --surface-press: color-mix(in srgb, var(--ink) 14%, var(--paper));
+  --disabled: color-mix(in srgb, var(--ink) 38%, var(--paper));
+  /* The system's rounded face: it echoes the round caps of the arrows, and costs no
+     download, which matters offline. Plain system sans where there is no rounded cut. */
+  --font: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
 }
 
@@ -26,8 +30,9 @@
     --ink: #e7e1d5;
     --muted: #a59e92;
     --accent: #5b8fcb;
-    --dot: #3c4246;
-    --line: #e7e1d5;
+    --dot: #4b5357;
+    --surface: color-mix(in srgb, var(--ink) 10%, var(--paper));
+    --surface-press: color-mix(in srgb, var(--ink) 18%, var(--paper));
   }
 }
 
@@ -43,8 +48,14 @@ body {
   height: 100%;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--serif);
+  font-family: var(--font);
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
 }
 
 .app {
@@ -57,72 +68,83 @@ body {
   margin: 0 auto;
 }
 
-/* Title and links share the first row; the board's context gets a full row of its own
-   so a long daily date never wraps and pushes the board down. */
+/* Where you are, centred between the two ways out of it. */
 .bar {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
   column-gap: 0.5rem;
+}
+
+.heading {
+  min-width: 0;
+  text-align: center;
 }
 
 .title {
   margin: 0;
   font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 700;
   line-height: 1.2;
-}
-
-.context {
-  grid-column: 1 / -1;
-  margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.count {
+  margin: 0.125rem 0 0;
   color: var(--muted);
-  font-size: 0.9375rem;
-  font-variant-numeric: oldstyle-nums;
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .lead {
   grid-column: 1 / -1;
-  margin: 0.5rem 0 0;
-  font-size: 1.0625rem;
+  justify-self: center;
+  max-width: 19rem;
+  margin: 0.875rem 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .lead[hidden] {
   display: none;
 }
 
-.links {
-  display: flex;
-  flex-shrink: 0;
-}
-
-/* Header actions are words, not boxes: they are secondary to the board and the tools. */
-.link {
-  min-height: 44px;
-  padding: 0 0.625rem;
-  font: inherit;
-  font-size: 1rem;
-  color: var(--ink);
-  background: none;
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+  border-radius: 50%;
+  background: var(--surface);
   cursor: pointer;
 }
 
-.link:hover {
-  text-decoration-thickness: 2px;
+.icon-button:active {
+  background: var(--surface-press);
 }
 
-.link:focus-visible {
+.icon-button:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 0;
+  outline-offset: 2px;
+}
+
+/* The settings sliders: knobs cut out of the line in the button's own colour. */
+.icon-button .knob {
+  fill: var(--surface);
+}
+
+/* One button, two destinations: the icon shows where it takes you. */
+.icon-button[data-mode='levels'] .icon-levels,
+.icon-button[data-mode='daily'] .icon-daily {
+  display: none;
 }
 
 .stage {
@@ -163,71 +185,131 @@ body {
   outline: none;
 }
 
-/* Tools sit at the bottom, where a thumb reaches them one-handed. */
+/* Tools sit at the bottom, where a thumb reaches them one-handed. The hint is the one
+   that helps when you are stuck, so it is the biggest and the only one in colour. */
 .tools {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 7.5rem));
+  display: flex;
   justify-content: center;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
+  align-items: flex-end;
+  gap: 1.75rem;
+  padding: 0.5rem 0 0.25rem;
 }
 
 .tool {
-  min-height: 48px;
-  min-width: 48px;
-  padding: 0 0.75rem;
-  font: inherit;
-  font-size: 1.0625rem;
-  color: var(--ink);
-  background: transparent;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+  min-width: 4.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.75rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.tool:hover {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
+.tool svg {
+  box-sizing: content-box;
+  padding: 14px;
+  border-radius: 50%;
+  background: var(--surface);
 }
 
-.tool:active {
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
+.tool--key svg {
+  width: 28px;
+  height: 28px;
+  padding: 17px;
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.tool:active svg {
+  background: var(--surface-press);
+}
+
+.tool--key:active svg {
+  background: color-mix(in srgb, var(--accent) 82%, var(--ink));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tool svg {
+    transition: transform 120ms ease-out;
+  }
+
+  /* A press sinks the button a little: the thumb feels it landed. */
+  .tool:active:not(:disabled) svg {
+    transform: scale(0.92);
+  }
 }
 
 .tool:disabled {
-  opacity: 0.45;
+  color: var(--disabled);
   cursor: default;
 }
 
+.tool--key:disabled svg {
+  background: var(--surface);
+  color: var(--disabled);
+}
+
 .tool:focus-visible {
+  outline: none;
+}
+
+.tool:focus-visible svg {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Text buttons, used inside the result card and the settings sheet. */
+.pill {
+  min-height: 48px;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pill:active {
+  background: var(--surface-press);
+}
+
+.pill:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-.tool--primary {
-  background: var(--ink);
+.pill--primary {
+  background: var(--accent);
   color: var(--paper);
 }
 
-.tool--primary:hover {
-  background: color-mix(in srgb, var(--ink) 88%, var(--paper));
+.pill--primary:active {
+  background: color-mix(in srgb, var(--accent) 82%, var(--ink));
 }
 
+/* The result card floats over the board, so it is the one thing with a shadow. */
 .done {
   position: fixed;
   left: 50%;
   bottom: max(1.25rem, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(22rem, calc(100% - 2rem));
-  padding: 1.25rem 1.5rem 1.5rem;
+  padding: 1.5rem 1.5rem 1.25rem;
   text-align: center;
   background: var(--paper);
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
+  border-radius: 24px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 12px 32px color-mix(in srgb, #000 22%, transparent);
 }
 
 /* Keep the footer's space while the result card shows, so the board does not jump. */
 .tools[hidden] {
-  display: grid;
+  display: flex;
   visibility: hidden;
 }
 
@@ -238,61 +320,116 @@ body {
 /* The result card rises a few pixels into place: it marks the moment without a show. */
 @media (prefers-reduced-motion: no-preference) {
   .done:not([hidden]) {
-    animation: card-in 240ms cubic-bezier(0.2, 0.7, 0.3, 1);
+    animation: card-in 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 }
 
 @keyframes card-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 10px);
+    transform: translate(-50%, 12px);
   }
 }
 
 .done h2 {
   margin: 0 0 0.25rem;
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.375rem;
+  font-weight: 700;
 }
 
 .done p {
-  margin: 0 0 1rem;
+  margin: 0 0 1.125rem;
   color: var(--muted);
+  font-weight: 500;
+}
+
+.done .pill {
+  width: 100%;
 }
 
 dialog {
   width: min(24rem, calc(100% - 2rem));
-  padding: 1.25rem 1.5rem 1.5rem;
+  padding: 1.5rem 1.5rem 1.25rem;
   color: var(--ink);
   background: var(--paper);
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
+  border: 0;
+  border-radius: 24px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 12px 32px color-mix(in srgb, #000 22%, transparent);
 }
 
 dialog::backdrop {
-  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  background: color-mix(in srgb, var(--paper) 60%, transparent);
 }
 
 dialog h2 {
   margin: 0 0 1rem;
   font-size: 1.375rem;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+dialog .pill {
+  width: 100%;
+  margin-top: 0.5rem;
 }
 
 .check {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  justify-content: space-between;
+  gap: 1rem;
   min-height: 44px;
   font-size: 1.0625rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
+.check span {
+  order: -1;
+}
+
+/* A switch: the track is the surface, the knob is ink-grey off and slides over on. */
 .check input {
-  width: 1.375rem;
-  height: 1.375rem;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 32px;
   margin: 0;
-  accent-color: var(--accent);
+  border-radius: 16px;
+  background: var(--surface-press);
+  cursor: pointer;
+}
+
+.check input::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.check input:checked {
+  background: var(--accent);
+}
+
+.check input:checked::after {
+  left: 24px;
+  background: var(--paper);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .check input,
+  .check input::after {
+    transition:
+      background-color 160ms ease-out,
+      left 160ms ease-out;
+  }
 }
 
 .check input:focus-visible {
@@ -301,8 +438,10 @@ dialog h2 {
 }
 
 .note {
-  margin: 0.25rem 0 1.25rem;
+  margin: 0.125rem 0 1rem;
   color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
 .note--warn {
@@ -324,7 +463,7 @@ dialog h2 {
 
 /*
  * Phone on its side: height is the scarce dimension, so the board takes the full height
- * and the header and tools move into a side column. Without this, cells drop to ~29px.
+ * and the header and tools move into a side column.
  */
 @media (orientation: landscape) and (max-height: 540px) {
   .app {
@@ -337,12 +476,6 @@ dialog h2 {
   .bar {
     grid-column: 2;
     grid-row: 1;
-    grid-template-columns: 1fr;
-    row-gap: 0.25rem;
-  }
-
-  .links {
-    margin-left: -0.625rem;
   }
 
   .stage {
@@ -353,8 +486,8 @@ dialog h2 {
   .tools {
     grid-column: 2;
     grid-row: 2;
-    grid-template-columns: 1fr;
-    align-content: end;
+    align-self: end;
+    gap: 1rem;
   }
 
   .done {
@@ -367,7 +500,7 @@ dialog h2 {
   @keyframes card-in {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(12px);
     }
   }
 }
