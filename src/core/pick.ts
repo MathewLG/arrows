@@ -23,3 +23,21 @@ export function generateNear(seed: number, params: GenParams, target: number, tr
   if (!best) throw new Error('tries must be at least 1');
   return best;
 }
+
+/**
+ * Generates `tries` candidates and returns the one at `quantile` of their difficulty
+ * ranking (0 = easiest, 1 = hardest). Unlike a fixed target score this needs no table of
+ * typical scores per board size, so the curve stays right if the generator changes.
+ */
+export function generateAtRank(seed: number, params: GenParams, quantile: number, tries = 8): Picked {
+  if (tries < 1) throw new Error('tries must be at least 1');
+  const candidates: Picked[] = [];
+  for (let i = 0; i < tries; i++) {
+    const g = generateLevel(deriveSeed(seed, i), params);
+    candidates.push({ ...g, difficulty: analyzeDifficulty(g.level) });
+  }
+  // Stable sort: equal scores keep generation order, so the pick is deterministic.
+  const ranked = candidates.map((c, i) => ({ c, i })).sort((a, b) => a.c.difficulty.score - b.c.difficulty.score || a.i - b.i);
+  const q = Math.min(1, Math.max(0, quantile));
+  return ranked[Math.round(q * (tries - 1))]!.c;
+}
