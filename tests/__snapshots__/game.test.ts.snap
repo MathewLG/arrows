@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`daily challenge > regression pin: the daily board for 2026-12-10 1`] = `
+{
+  "arrows": 12,
+  "score": 33.3,
+}
+`;
