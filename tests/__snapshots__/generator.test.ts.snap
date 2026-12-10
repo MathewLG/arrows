@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generator properties over many seeds > regression pin: seed 7 on the default board 1`] = `
+"^^^..^^
+abcf>de
+<ggffff
+hhgiiii
+vh<iloo
+jhhhloo
+vnn^loo
+mmnkl>o
+<mvkkkv"
+`;
