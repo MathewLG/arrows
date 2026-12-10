@@ -1,0 +1,187 @@
+/*
+ * Paper and ink.
+ * - paper / ink: warm paper with a brown-black ink, the whole board is drawn in it (12:1).
+ * - muted: secondary text, 5.2:1 on paper.
+ * - accent: one terracotta, used only for focus and highlights (5.3:1 on paper).
+ * - dot: the empty-cell mark. Deliberately faint (1.5:1): it helps read gaps but nothing
+ *   depends on it, the absence of ink says the same thing.
+ * Dark mode is slate and chalk with the same roles; every pair was checked with the WCAG
+ * formula (ink 12.5:1, muted 6.1:1, accent 6.3:1).
+ */
+:root {
+  --paper: #f2ece1;
+  --ink: #2e2a25;
+  --muted: #6a6156;
+  --accent: #a3441d;
+  --dot: #cfc5b3;
+  --line: #2e2a25;
+  /* System book faces: the paper feel without downloading a font, which matters offline. */
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1d2123;
+    --ink: #e7e1d5;
+    --muted: #a59e92;
+    --accent: #e58a5c;
+    --dot: #3c4246;
+    --line: #e7e1d5;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-variant-numeric: oldstyle-nums;
+}
+
+.stage {
+  position: relative;
+  min-height: 0;
+}
+
+#board {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  /* The board handles its own taps; no double-tap zoom or scroll on it. */
+  touch-action: none;
+  border-radius: 12px;
+}
+
+/* No outline on the canvas itself: the focused arrow gets an accent halo instead,
+   drawn by the board (see showFocus in board-view.ts). */
+#board:focus {
+  outline: none;
+}
+
+/* Tools sit at the bottom, where a thumb reaches them one-handed. */
+.tools {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.tool {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 1.25rem;
+  font: inherit;
+  font-size: 1.0625rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.tool:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.tool:active {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.tool:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tool--primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.tool--primary:hover {
+  background: color-mix(in srgb, var(--ink) 88%, var(--paper));
+}
+
+.done {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(22rem, calc(100% - 2rem));
+  padding: 1.25rem 1.5rem 1.5rem;
+  text-align: center;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+}
+
+/* Keep the footer's space while the result card shows, so the board does not jump. */
+.tools[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+
+.done[hidden] {
+  display: none;
+}
+
+.done h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.done p {
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
