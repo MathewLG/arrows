@@ -2,17 +2,17 @@
  * Paper and ink.
  * - paper / ink: warm paper with a brown-black ink, the whole board is drawn in it (12:1).
  * - muted: secondary text, 5.2:1 on paper.
- * - accent: one terracotta, used only for focus and highlights (5.3:1 on paper).
+ * - accent: one ink blue, used only for focus and highlights (4.9:1 on paper).
  * - dot: the empty-cell mark. Deliberately faint (1.5:1): it helps read gaps but nothing
  *   depends on it, the absence of ink says the same thing.
  * Dark mode is slate and chalk with the same roles; every pair was checked with the WCAG
- * formula (ink 12.5:1, muted 6.1:1, accent 6.3:1).
+ * formula (ink 12.5:1, muted 6.1:1, accent 4.8:1).
  */
 :root {
   --paper: #f2ece1;
   --ink: #2e2a25;
   --muted: #6a6156;
-  --accent: #a3441d;
+  --accent: #3468a0;
   --dot: #cfc5b3;
   --line: #2e2a25;
   /* System book faces: the paper feel without downloading a font, which matters offline. */
@@ -25,7 +25,7 @@
     --paper: #1d2123;
     --ink: #e7e1d5;
     --muted: #a59e92;
-    --accent: #e58a5c;
+    --accent: #5b8fcb;
     --dot: #3c4246;
     --line: #e7e1d5;
   }
